@@ -171,7 +171,24 @@ function runLocal(args, options = {}) {
     process.stdout.write(result.stdout ?? '')
     process.stderr.write(result.stderr ?? '')
     if (process.env.GITHUB_ACTIONS === 'true') {
-      const tail = output.trim().split('\n').slice(-12).join(' | ').slice(-1500)
+      const lines = output
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(
+          (line) =>
+            line.length > 0 &&
+            !/^(Status: Downloaded|public\.ecr\.aws|Digest:|Pulling|Downloading|Extracting|Waiting|Verifying|Pull complete|Already exists)/.test(
+              line,
+            ),
+        )
+      const relevant = lines.filter((line) =>
+        /not ok|Failed|failed|FAIL|error|Error|Result:|Tests=|Dubious|Bail out/.test(
+          line,
+        ),
+      )
+      const tail = [...relevant.slice(-20), ...lines.slice(-8)]
+        .join(' | ')
+        .slice(-3000)
       const annotation = tail
         .replaceAll('%', '%25')
         .replaceAll('\r', '%0D')
