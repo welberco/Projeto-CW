@@ -170,6 +170,16 @@ function runLocal(args, options = {}) {
   if (result.status !== 0 || cliReportedError) {
     process.stdout.write(result.stdout ?? '')
     process.stderr.write(result.stderr ?? '')
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      const tail = output.trim().split('\n').slice(-12).join(' | ').slice(-1500)
+      const annotation = tail
+        .replaceAll('%', '%25')
+        .replaceAll('\r', '%0D')
+        .replaceAll('\n', '%0A')
+      process.stdout.write(
+        `::error title=CW ERP V2 DB smoke command failed::supabase ${args.join(' ')} :: ${annotation}\n`,
+      )
+    }
 
     process.exit(result.status === 0 ? 1 : (result.status ?? 1))
   }
@@ -220,7 +230,21 @@ function runLocalNodeScript(scriptPath) {
 
 function fail(message) {
   process.stderr.write(`${message}\n`)
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const annotation = message
+      .replaceAll('%', '%25')
+      .replaceAll('\r', '%0D')
+      .replaceAll('\n', '%0A')
+    process.stdout.write(`::error title=CW ERP V2 DB smoke::${annotation}\n`)
+  }
   process.exit(1)
+}
+
+function phase(name) {
+  process.stdout.write(`DB_SMOKE_PHASE: ${name}\n`)
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    process.stdout.write(`::notice title=CW ERP V2 DB smoke::${name}\n`)
+  }
 }
 
 if (command !== 'stop') {
@@ -257,9 +281,12 @@ switch (command) {
     break
   }
   case 'smoke': {
+    phase('db lint public')
     runLocal(['db', 'lint', '--local', '--schema', 'public', '--level', 'error'])
+    phase('db lint private')
     runLocal(['db', 'lint', '--local', '--schema', 'private', '--level', 'error'])
 
+    phase('migration list')
     const migrations = runLocal(['migration', 'list', '--local'], {
       capture: true,
     })
@@ -270,6 +297,7 @@ switch (command) {
       }
     }
 
+    phase('dump public schema')
     const publicSchema = runLocal(
       ['db', 'dump', '--local', '--schema', 'public'],
       { capture: true },
@@ -286,6 +314,7 @@ switch (command) {
       }
     }
 
+    phase('dump private schema')
     const privateSchema = runLocal(
       ['db', 'dump', '--local', '--schema', 'private'],
       { capture: true },
@@ -302,6 +331,7 @@ switch (command) {
       }
     }
 
+    phase('pgTAP tests')
     runLocal([
       'test',
       'db',
@@ -332,6 +362,7 @@ switch (command) {
       'supabase/tests/w5b_asset_domain_hierarchy.sql',
     ])
 
+    phase('concurrency and adversarial scripts')
     runLocalNodeScript(w3cConcurrencyScript)
     runLocalNodeScript(w3dConcurrencyScript)
     runLocalNodeScript(w3dRunnerTestScript)
