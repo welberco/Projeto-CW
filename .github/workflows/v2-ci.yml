@@ -1,0 +1,58 @@
+name: CW ERP V2 CI
+
+on:
+  push:
+    branches:
+      - feat/v2-w5-assets-storage
+      - develop/v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Unit, typecheck, lint, build e banco local
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes unitários
+        run: npm run test:v2:unit
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Iniciar Supabase local
+        run: npm run db:start
+
+      - name: Reset do banco local
+        run: npm run db:reset
+
+      - name: Testes de banco (pgTAP e concorrência)
+        run: npm run test:v2:db
+
+      - name: Parar Supabase local
+        if: always()
+        run: npm run db:stop
