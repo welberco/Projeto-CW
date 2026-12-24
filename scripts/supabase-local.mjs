@@ -240,6 +240,7 @@ function assertLocalRuntime() {
 }
 
 function runLocalNodeScript(scriptPath) {
+  phase(`script ${path.basename(scriptPath)}`)
   const result = spawnSync(process.execPath, [scriptPath], {
     cwd: projectRoot,
     env: localEnvironment,
@@ -250,6 +251,22 @@ function runLocalNodeScript(scriptPath) {
   if (result.error !== undefined || result.status !== 0) {
     process.stdout.write(result.stdout ?? '')
     process.stderr.write(result.stderr ?? result.error?.message ?? '')
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      const tail = `${result.stdout ?? ''}\n${result.stderr ?? result.error?.message ?? ''}`
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .slice(-15)
+        .join(' | ')
+        .slice(-3000)
+      const annotation = tail
+        .replaceAll('%', '%25')
+        .replaceAll('\r', '%0D')
+        .replaceAll('\n', '%0A')
+      process.stdout.write(
+        `::error title=CW ERP V2 DB smoke script failed::${path.basename(scriptPath)} :: ${annotation}\n`,
+      )
+    }
     process.exit(result.status ?? 1)
   }
 
