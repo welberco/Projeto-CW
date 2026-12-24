@@ -92,6 +92,7 @@ const expectedMigrationVersions = [
   '20260918001000',
   '20260918002000',
   '20260928000000',
+  '20260928001000',
 ]
 const expectedPublicTables = [
   'app_users',
@@ -117,6 +118,10 @@ const expectedPublicTables = [
   'document_types',
   'checklist_templates',
   'checklist_template_items',
+  'asset_types',
+  'asset_type_revisions',
+  'assets',
+  'asset_identifiers',
 ]
 const expectedPrivateTables = [
   'outbox_events',
@@ -127,6 +132,7 @@ const expectedPrivateTables = [
   'catalog_templates',
   'catalog_template_entries',
   'catalog_template_applications',
+  'asset_code_allocators',
 ]
 const supportedCommands = new Set(['start', 'stop', 'reset', 'types', 'smoke'])
 
@@ -323,6 +329,7 @@ switch (command) {
       'supabase/tests/w4c_supporting_catalog_skeletons.sql',
       'supabase/tests/w4d_team_member_candidate_lookup.sql',
       'supabase/tests/w5a_authorization_contract_rollout.sql',
+      'supabase/tests/w5b_asset_domain_hierarchy.sql',
     ])
 
     runLocalNodeScript(w3cConcurrencyScript)
@@ -336,7 +343,7 @@ switch (command) {
     runLocalNodeScript(w5aConcurrencyScript)
 
     process.stdout.write(
-      'DB_SMOKE_OK: migrations W0-W3/W4A-W4D.2.1/W5A aplicadas, schema esperado presente e testes pgTAP/concurrency/runner/adversarial aprovados.\n',
+      'DB_SMOKE_OK: migrations W0-W3/W4A-W4D.2.1/W5A-W5B.1 aplicadas, schema esperado presente e testes pgTAP/concurrency/runner/adversarial aprovados.\n',
     )
     break
   }
