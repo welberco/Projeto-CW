@@ -207,7 +207,20 @@ values
   ('W4C.3', 'public', 'lookup_document_types', true),
   ('W4C.3', 'public', 'list_checklist_templates', true),
   ('W4C.3', 'public', 'get_checklist_template', true),
-  ('W4C.3', 'public', 'lookup_checklist_templates', true);
+  ('W4C.3', 'public', 'lookup_checklist_templates', true),
+  ('W5B.1', 'private', 'normalize_asset_identifier', false),
+  ('W5B.1', 'private', 'validate_asset_specification_definition', false),
+  ('W5B.1', 'private', 'validate_asset_specifications', false),
+  ('W5B.1', 'private', 'protect_asset_type_mutation', false),
+  ('W5B.1', 'private', 'protect_asset_type_revision_mutation', false),
+  ('W5B.1', 'private', 'protect_asset_mutation', false),
+  ('W5B.1', 'private', 'validate_asset_hierarchy', false),
+  ('W5B.1', 'private', 'validate_asset_specifications_trigger', false),
+  ('W5B.1', 'private', 'validate_asset_canonical_identifier', false),
+  ('W5B.1', 'private', 'protect_asset_identifier_mutation', false),
+  ('W5B.1', 'private', 'assert_asset_canonical_identifier', false),
+  ('W5B.1', 'private', 'protect_asset_code_allocator_mutation', false),
+  ('W5B.1', 'private', 'can_access_w5b_asset_domain', true);
 
 create temporary table w2e_expected_public_security_definers (
   routine regprocedure primary key
@@ -445,7 +458,7 @@ select is(
     ) as unexpected
   ),
   0::bigint,
-  'the authorization inventory contains no routine or security mode outside the explicit W0-W2, W4A-W4C.3 and W5A allowlist'
+  'the authorization inventory contains no routine or security mode outside the explicit W0-W2, W4A-W4C.3, W5A and W5B.1 allowlist'
 );
 select is(
   (
@@ -457,7 +470,7 @@ select is(
     ) as missing
   ),
   0::bigint,
-  'every explicitly allowlisted W0-W2, W4A-W4C.3 and W5A routine remains present with its approved security mode'
+  'every explicitly allowlisted W0-W2, W4A-W4C.3, W5A and W5B.1 routine remains present with its approved security mode'
 );
 select is(
   (
@@ -513,6 +526,17 @@ select is(
   ),
   20::bigint,
   'all W4C.2 helpers and public boundaries have individually approved security modes'
+);
+select is(
+  (
+    select count(*)
+    from w2e_authorization_functions as actual
+    join w2e_expected_authorization_functions as expected
+      using (schema_name, proname, prosecdef)
+    where expected.source_wave = 'W5B.1'
+  ),
+  13::bigint,
+  'all W5B.1 asset-domain helpers have individually approved security modes'
 );
 select is(
   (

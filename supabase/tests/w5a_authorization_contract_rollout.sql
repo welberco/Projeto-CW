@@ -276,11 +276,11 @@ select is(
    where namespace.nspname in ('public','private','storage')
      and relation.relkind in ('r','p')
      and relation.relname in (
-       'asset_types','assets','asset_aliases','asset_allocators','asset_specification_values',
+       'asset_aliases','asset_allocators','asset_specification_values',
        'storage_reservations','storage_objects','storage_quotas','asset_files'
      )),
   0::bigint,
-  'W5A creates no Asset or Storage domain table'
+  'W5A and W5B.1 create no Storage domain table and no asset table beyond the W5B.1 schema'
 );
 
 insert into auth.users (id, aud, role, email, email_confirmed_at, created_at, updated_at)
