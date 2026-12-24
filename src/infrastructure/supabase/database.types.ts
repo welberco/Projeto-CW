@@ -1690,6 +1690,17 @@ export type Database = {
           receipt_replayed: boolean
         }[]
       }
+      create_asset_type: {
+        Args: {
+          correlation_id: string
+          description: string
+          idempotency_key: string
+          name: string
+          reason: string
+          specification_fields: Json
+        }
+        Returns: Json
+      }
       create_checklist_template: {
         Args: {
           category_id: string
@@ -1910,6 +1921,21 @@ export type Database = {
           next_eligible_at: string
         }[]
       }
+      get_asset_type: {
+        Args: { target_id: string }
+        Returns: {
+          created_at: string
+          current_revision: number
+          description: string
+          id: string
+          name: string
+          revisions: Json
+          specification_definition: Json
+          status: string
+          updated_at: string
+          version: number
+        }[]
+      }
       get_checklist_template: {
         Args: { target_id: string }
         Returns: {
@@ -2052,6 +2078,16 @@ export type Database = {
           version: number
         }[]
       }
+      inactivate_asset_type: {
+        Args: {
+          correlation_id: string
+          expected_version: number
+          id: string
+          idempotency_key: string
+          reason: string
+        }
+        Returns: Json
+      }
       inactivate_checklist_template: {
         Args: {
           correlation_id: string
@@ -2165,6 +2201,24 @@ export type Database = {
           command_correlation_id: string
           invitation_token: string
           invite_ref: string
+        }[]
+      }
+      list_asset_types: {
+        Args: {
+          result_limit?: number
+          result_offset?: number
+          search_text?: string
+          status_filter?: string
+        }
+        Returns: {
+          created_at: string
+          current_revision: number
+          description: string
+          id: string
+          name: string
+          status: string
+          updated_at: string
+          version: number
         }[]
       }
       list_checklist_templates: {
@@ -2418,6 +2472,13 @@ export type Database = {
           team_id: string
         }[]
       }
+      lookup_asset_types: {
+        Args: { result_limit?: number; search_text?: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       lookup_checklist_templates: {
         Args: {
           category_filter?: string
@@ -2542,6 +2603,16 @@ export type Database = {
           id: string
           idempotency_key: string
           parent_id: string
+          reason: string
+        }
+        Returns: Json
+      }
+      reactivate_asset_type: {
+        Args: {
+          correlation_id: string
+          expected_version: number
+          id: string
+          idempotency_key: string
           reason: string
         }
         Returns: Json
@@ -2745,6 +2816,19 @@ export type Database = {
           profile_id: string
           profile_version: number
         }[]
+      }
+      update_asset_type: {
+        Args: {
+          correlation_id: string
+          description: string
+          expected_version: number
+          id: string
+          idempotency_key: string
+          name: string
+          reason: string
+          specification_fields: Json
+        }
+        Returns: Json
       }
       update_checklist_template_definition: {
         Args: {

@@ -173,3 +173,181 @@ export type AssetSpecificationFieldType = z.infer<typeof assetSpecificationField
 export type AssetSpecificationDefinition = z.infer<typeof assetSpecificationDefinitionSchema>
 export type AssetLookup = z.infer<typeof assetLookupSchema>
 export type AssetTypeLookup = z.infer<typeof assetTypeLookupSchema>
+
+export const assetTypeStatusSchema = z.enum(['ACTIVE', 'INACTIVE'])
+
+const versionSchema = z.number().int().positive()
+const timestampSchema = z.string().datetime({ offset: true })
+const assetTypeNameSchema = z.string().trim().min(1).max(160)
+const assetTypeDescriptionSchema = z.string().trim().max(2_000).nullable()
+const commandReasonSchema = z.string().trim().min(1).max(500)
+const idempotencyKeySchema = z
+  .string()
+  .min(8)
+  .max(200)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+
+export const assetSpecificationFieldsSchema = z
+  .array(assetSpecificationFieldSchema)
+  .max(200)
+  .superRefine((fields, context) => {
+    const keys = fields.map((field) => field.key)
+    if (new Set(keys).size !== keys.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Specification field keys must be unique.',
+      })
+    }
+  })
+
+export const assetTypeCommandResultSchema = z
+  .object({
+    id: uuidSchema,
+    version: versionSchema,
+    status: assetTypeStatusSchema,
+    current_revision: versionSchema,
+    command_correlation_id: uuidSchema,
+  })
+  .strict()
+
+export const assetTypeListItemSchema = z
+  .object({
+    id: uuidSchema,
+    name: assetTypeNameSchema,
+    description: assetTypeDescriptionSchema,
+    status: assetTypeStatusSchema,
+    current_revision: versionSchema,
+    version: versionSchema,
+    created_at: timestampSchema,
+    updated_at: timestampSchema,
+  })
+  .strict()
+
+export const assetTypeRevisionSchema = z
+  .object({
+    revision: versionSchema,
+    definition_schema_version: z.literal(1),
+    specification_definition: assetSpecificationDefinitionSchema,
+    created_at: timestampSchema,
+  })
+  .strict()
+
+export const assetTypeSchema = assetTypeListItemSchema
+  .extend({
+    specification_definition: assetSpecificationDefinitionSchema,
+    revisions: z.array(assetTypeRevisionSchema).min(1),
+  })
+  .strict()
+  .superRefine((assetType, context) => {
+    if (
+      assetType.specification_definition.asset_type_id !== assetType.id ||
+      assetType.specification_definition.revision !== assetType.current_revision
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Current specification definition must match the Asset Type revision.',
+      })
+    }
+    const revisions = assetType.revisions.map((revision) => revision.revision)
+    if (new Set(revisions).size !== revisions.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['revisions'],
+        message: 'Asset Type revisions must be unique.',
+      })
+    }
+    if (
+      revisions.some(
+        (revision, index) => index > 0 && revision <= revisions[index - 1]!,
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['revisions'],
+        message: 'Asset Type revisions must be ordered by revision.',
+      })
+    }
+    if (!revisions.includes(assetType.current_revision)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['revisions'],
+        message: 'Asset Type revisions must include the current revision.',
+      })
+    }
+  })
+
+export const assetTypeCommandContextSchema = z
+  .object({
+    reason: commandReasonSchema,
+    correlationId: uuidSchema,
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict()
+const versionedAssetTypeCommandSchema = z.object({
+  id: uuidSchema,
+  expectedVersion: versionSchema,
+  ...assetTypeCommandContextSchema.shape,
+})
+
+export const createAssetTypeInputSchema = z
+  .object({
+    name: assetTypeNameSchema,
+    description: assetTypeDescriptionSchema,
+    specificationFields: assetSpecificationFieldsSchema,
+    ...assetTypeCommandContextSchema.shape,
+  })
+  .strict()
+export const updateAssetTypeInputSchema = z
+  .object({
+    name: assetTypeNameSchema,
+    description: assetTypeDescriptionSchema,
+    specificationFields: assetSpecificationFieldsSchema.nullable(),
+    ...versionedAssetTypeCommandSchema.shape,
+  })
+  .strict()
+export const assetTypeStatusCommandInputSchema =
+  versionedAssetTypeCommandSchema.strict()
+
+export const assetTypeListInputSchema = z
+  .object({
+    searchText: z.string().trim().max(160).nullable().optional(),
+    status: assetTypeStatusSchema.nullable().optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  })
+  .strict()
+export const assetTypeLookupInputSchema = z
+  .object({
+    searchText: z.string().trim().max(160).nullable().optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  })
+  .strict()
+export const assetTypeIdSchema = uuidSchema
+
+export type AssetTypeStatus = z.infer<typeof assetTypeStatusSchema>
+export type AssetSpecificationFields = z.infer<
+  typeof assetSpecificationFieldsSchema
+>
+export type AssetTypeCommandResult = z.infer<
+  typeof assetTypeCommandResultSchema
+>
+export type AssetTypeListItem = z.infer<typeof assetTypeListItemSchema>
+export type AssetTypeRevision = z.infer<typeof assetTypeRevisionSchema>
+export type AssetType = z.infer<typeof assetTypeSchema>
+export type CreateAssetTypeInput = z.infer<typeof createAssetTypeInputSchema>
+export type UpdateAssetTypeInput = z.infer<typeof updateAssetTypeInputSchema>
+export type AssetTypeStatusCommandInput = z.infer<
+  typeof assetTypeStatusCommandInputSchema
+>
+export type AssetTypeListInput = z.infer<typeof assetTypeListInputSchema>
+export type AssetTypeLookupInput = z.infer<typeof assetTypeLookupInputSchema>
+
+export type AssetTypeQueryProjection = 'list' | 'get' | 'lookup'
+
+export function assetTypeQueryKey(
+  tenantId: string,
+  projection: AssetTypeQueryProjection,
+  filters: Readonly<Record<string, string | number | null>> = {},
+): readonly unknown[] {
+  return ['tenant', tenantId, 'asset-types', projection, filters] as const
+}

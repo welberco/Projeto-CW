@@ -64,6 +64,11 @@ const w5aConcurrencyScript = path.join(
   'scripts',
   'w5a-authorization-rollout-concurrency-test.mjs',
 )
+const w5b2ConcurrencyScript = path.join(
+  projectRoot,
+  'scripts',
+  'w5b2-asset-type-concurrency-test.mjs',
+)
 const expectedMigrationVersions = [
   '20260909000000',
   '20260910000000',
@@ -93,6 +98,7 @@ const expectedMigrationVersions = [
   '20260918002000',
   '20260928000000',
   '20260928001000',
+  '20260928002000',
 ]
 const expectedPublicTables = [
   'app_users',
@@ -377,6 +383,7 @@ switch (command) {
       'supabase/tests/w4d_team_member_candidate_lookup.sql',
       'supabase/tests/w5a_authorization_contract_rollout.sql',
       'supabase/tests/w5b_asset_domain_hierarchy.sql',
+      'supabase/tests/w5b_asset_type_vertical.sql',
     ])
 
     phase('concurrency and adversarial scripts')
@@ -389,9 +396,10 @@ switch (command) {
     runLocalNodeScript(w4cConcurrencyScript)
     runLocalNodeScript(w4c3ConcurrencyScript)
     runLocalNodeScript(w5aConcurrencyScript)
+    runLocalNodeScript(w5b2ConcurrencyScript)
 
     process.stdout.write(
-      'DB_SMOKE_OK: migrations W0-W3/W4A-W4D.2.1/W5A-W5B.1 aplicadas, schema esperado presente e testes pgTAP/concurrency/runner/adversarial aprovados.\n',
+      'DB_SMOKE_OK: migrations W0-W3/W4A-W4D.2.1/W5A-W5B.2 aplicadas, schema esperado presente e testes pgTAP/concurrency/runner/adversarial aprovados.\n',
     )
     break
   }
