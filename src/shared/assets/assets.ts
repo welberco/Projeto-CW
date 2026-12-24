@@ -351,3 +351,179 @@ export function assetTypeQueryKey(
 ): readonly unknown[] {
   return ['tenant', tenantId, 'asset-types', projection, filters] as const
 }
+
+// --- W5B.3 Asset identity/domain contracts ---
+
+export const assetCodeSchema = z
+  .string()
+  .regex(/^AT-[0-9]{5,}$/)
+  .max(64)
+const assetNameSchema = z.string().trim().min(1).max(160)
+const assetDescriptionSchema = z.string().trim().max(2_000).nullable()
+export const assetAliasSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .refine((alias) => !/^at-[0-9]{5,}$/i.test(alias), {
+    message: 'Alias cannot use the reserved canonical AT code namespace.',
+  })
+export const assetSpecificationsSchema = z.record(
+  specificationKeySchema,
+  z.union([z.string(), z.number().finite(), z.boolean(), z.null()]),
+)
+
+export const assetCommandResultSchema = z
+  .object({
+    id: uuidSchema,
+    code: assetCodeSchema,
+    version: versionSchema,
+    registration_status: assetRegistrationStatusSchema,
+    operational_condition: assetOperationalConditionSchema,
+    asset_type_id: uuidSchema,
+    asset_type_revision: versionSchema,
+    command_correlation_id: uuidSchema,
+  })
+  .strict()
+
+export const assetListItemSchema = z
+  .object({
+    id: uuidSchema,
+    code: assetCodeSchema,
+    name: assetNameSchema,
+    description: assetDescriptionSchema,
+    asset_type_id: uuidSchema,
+    asset_type_revision: versionSchema,
+    parent_asset_id: uuidSchema.nullable(),
+    location_id: uuidSchema.nullable(),
+    cost_center_id: uuidSchema.nullable(),
+    registration_status: assetRegistrationStatusSchema,
+    operational_condition: assetOperationalConditionSchema,
+    version: versionSchema,
+    created_at: timestampSchema,
+    updated_at: timestampSchema,
+  })
+  .strict()
+
+export const assetIdentifierSchema = z
+  .object({
+    id: uuidSchema,
+    kind: z.enum(['CANONICAL', 'ALIAS', 'LEGACY_ALIAS']),
+    identifier: z.string().trim().min(1).max(160),
+    retired_at: timestampSchema.nullable(),
+  })
+  .strict()
+
+export const assetSchema = assetListItemSchema
+  .extend({
+    specifications: assetSpecificationsSchema,
+    specification_definition: assetSpecificationDefinitionSchema,
+    identifiers: z.array(assetIdentifierSchema).min(1),
+  })
+  .strict()
+  .superRefine((asset, context) => {
+    if (
+      asset.specification_definition.asset_type_id !== asset.asset_type_id ||
+      asset.specification_definition.revision !== asset.asset_type_revision
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Specification definition must match the bound Asset Type revision.',
+      })
+    }
+    const canonical = asset.identifiers.filter(
+      (identifier) => identifier.kind === 'CANONICAL',
+    )
+    if (
+      canonical.length !== 1 ||
+      canonical[0]?.identifier !== asset.code ||
+      canonical[0]?.retired_at !== null
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['identifiers'],
+        message: 'Asset must carry exactly one active canonical identifier equal to its code.',
+      })
+    }
+  })
+
+const assetCommandContextSchema = assetTypeCommandContextSchema
+const aliasesToAddSchema = z
+  .array(assetAliasSchema)
+  .max(50)
+  .superRefine((aliases, context) => {
+    const normalized = aliases.map((alias) =>
+      alias.trim().replace(/\s+/g, ' ').toLowerCase(),
+    )
+    if (new Set(normalized).size !== normalized.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Aliases must be unique after normalization.',
+      })
+    }
+  })
+
+export const createAssetInputSchema = z
+  .object({
+    name: assetNameSchema,
+    description: assetDescriptionSchema,
+    assetTypeId: uuidSchema,
+    parentAssetId: uuidSchema.nullable(),
+    locationId: uuidSchema.nullable(),
+    costCenterId: uuidSchema.nullable(),
+    operationalCondition: assetOperationalConditionSchema,
+    specifications: assetSpecificationsSchema,
+    aliases: aliasesToAddSchema,
+    ...assetCommandContextSchema.shape,
+  })
+  .strict()
+export const updateAssetInputSchema = z
+  .object({
+    id: uuidSchema,
+    expectedVersion: versionSchema,
+    name: assetNameSchema,
+    description: assetDescriptionSchema,
+    locationId: uuidSchema.nullable(),
+    costCenterId: uuidSchema.nullable(),
+    operationalCondition: assetOperationalConditionSchema,
+    specifications: assetSpecificationsSchema,
+    aliasesToAdd: aliasesToAddSchema,
+    aliasesToRetire: z.array(uuidSchema).max(50),
+    ...assetCommandContextSchema.shape,
+  })
+  .strict()
+export const assetListInputSchema = z
+  .object({
+    searchText: z.string().trim().max(160).nullable().optional(),
+    registrationStatus: assetRegistrationStatusSchema.nullable().optional(),
+    assetTypeId: uuidSchema.nullable().optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  })
+  .strict()
+export const assetLookupInputSchema = z
+  .object({
+    searchText: z.string().trim().max(160).nullable().optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  })
+  .strict()
+export const assetIdSchema = uuidSchema
+
+export type AssetCommandResult = z.infer<typeof assetCommandResultSchema>
+export type AssetListItem = z.infer<typeof assetListItemSchema>
+export type AssetIdentifier = z.infer<typeof assetIdentifierSchema>
+export type Asset = z.infer<typeof assetSchema>
+export type CreateAssetInput = z.infer<typeof createAssetInputSchema>
+export type UpdateAssetInput = z.infer<typeof updateAssetInputSchema>
+export type AssetListInput = z.infer<typeof assetListInputSchema>
+export type AssetLookupInput = z.infer<typeof assetLookupInputSchema>
+
+export type AssetQueryProjection = 'list' | 'get' | 'lookup'
+
+export function assetQueryKey(
+  tenantId: string,
+  projection: AssetQueryProjection,
+  filters: Readonly<Record<string, string | number | null>> = {},
+): readonly unknown[] {
+  return ['tenant', tenantId, 'assets', projection, filters] as const
+}

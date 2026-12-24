@@ -1690,6 +1690,23 @@ export type Database = {
           receipt_replayed: boolean
         }[]
       }
+      create_asset: {
+        Args: {
+          aliases: string[]
+          asset_type_id: string
+          correlation_id: string
+          cost_center_id: string
+          description: string
+          idempotency_key: string
+          location_id: string
+          name: string
+          operational_condition: string
+          parent_asset_id: string
+          reason: string
+          specifications: Json
+        }
+        Returns: Json
+      }
       create_asset_type: {
         Args: {
           correlation_id: string
@@ -1919,6 +1936,28 @@ export type Database = {
           applied_backoff_seconds: number
           delivery_status: string
           next_eligible_at: string
+        }[]
+      }
+      get_asset: {
+        Args: { target_id: string }
+        Returns: {
+          asset_type_id: string
+          asset_type_revision: number
+          code: string
+          cost_center_id: string
+          created_at: string
+          description: string
+          id: string
+          identifiers: Json
+          location_id: string
+          name: string
+          operational_condition: string
+          parent_asset_id: string
+          registration_status: string
+          specification_definition: Json
+          specifications: Json
+          updated_at: string
+          version: number
         }[]
       }
       get_asset_type: {
@@ -2203,6 +2242,31 @@ export type Database = {
           invite_ref: string
         }[]
       }
+      list_assets: {
+        Args: {
+          asset_type_id_filter?: string
+          registration_status_filter?: string
+          result_limit?: number
+          result_offset?: number
+          search_text?: string
+        }
+        Returns: {
+          asset_type_id: string
+          asset_type_revision: number
+          code: string
+          cost_center_id: string
+          created_at: string
+          description: string
+          id: string
+          location_id: string
+          name: string
+          operational_condition: string
+          parent_asset_id: string
+          registration_status: string
+          updated_at: string
+          version: number
+        }[]
+      }
       list_asset_types: {
         Args: {
           result_limit?: number
@@ -2470,6 +2534,16 @@ export type Database = {
           name: string
           sector_id: string
           team_id: string
+        }[]
+      }
+      lookup_assets: {
+        Args: { result_limit?: number; search_text?: string }
+        Returns: {
+          code: string
+          id: string
+          name: string
+          operational_condition: string
+          registration_status: string
         }[]
       }
       lookup_asset_types: {
@@ -2816,6 +2890,24 @@ export type Database = {
           profile_id: string
           profile_version: number
         }[]
+      }
+      update_asset: {
+        Args: {
+          aliases_to_add: string[]
+          aliases_to_retire: string[]
+          correlation_id: string
+          cost_center_id: string
+          description: string
+          expected_version: number
+          id: string
+          idempotency_key: string
+          location_id: string
+          name: string
+          operational_condition: string
+          reason: string
+          specifications: Json
+        }
+        Returns: Json
       }
       update_asset_type: {
         Args: {

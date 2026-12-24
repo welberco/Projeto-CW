@@ -65,7 +65,8 @@ where (
        'lookup_checklist_templates',
        'create_asset_type', 'update_asset_type', 'inactivate_asset_type',
        'reactivate_asset_type', 'list_asset_types', 'get_asset_type',
-       'lookup_asset_types'
+       'lookup_asset_types', 'create_asset', 'update_asset', 'list_assets',
+       'get_asset', 'lookup_assets'
      )
      and not (procedure.proname = 'create_tenant_profile' and procedure.pronargs = 4)
    );
@@ -232,7 +233,14 @@ values
   ('W5B.2', 'public', 'reactivate_asset_type', true),
   ('W5B.2', 'public', 'list_asset_types', true),
   ('W5B.2', 'public', 'get_asset_type', true),
-  ('W5B.2', 'public', 'lookup_asset_types', true);
+  ('W5B.2', 'public', 'lookup_asset_types', true),
+  ('W5B.3', 'private', 'assert_w5b_asset_access', true),
+  ('W5B.3', 'private', 'execute_asset_command', true),
+  ('W5B.3', 'public', 'create_asset', true),
+  ('W5B.3', 'public', 'update_asset', true),
+  ('W5B.3', 'public', 'list_assets', true),
+  ('W5B.3', 'public', 'get_asset', true),
+  ('W5B.3', 'public', 'lookup_assets', true);
 
 create temporary table w2e_expected_public_security_definers (
   routine regprocedure primary key
@@ -357,7 +365,12 @@ values
   ('public.reactivate_asset_type(uuid,bigint,text,uuid,text)'::regprocedure),
   ('public.list_asset_types(text,text,integer,integer)'::regprocedure),
   ('public.get_asset_type(uuid)'::regprocedure),
-  ('public.lookup_asset_types(text,integer)'::regprocedure);
+  ('public.lookup_asset_types(text,integer)'::regprocedure),
+  ('public.create_asset(text,text,uuid,uuid,uuid,uuid,text,jsonb,text[],text,uuid,text)'::regprocedure),
+  ('public.update_asset(uuid,bigint,text,text,uuid,uuid,text,jsonb,text[],uuid[],text,uuid,text)'::regprocedure),
+  ('public.list_assets(text,text,uuid,integer,integer)'::regprocedure),
+  ('public.get_asset(uuid)'::regprocedure),
+  ('public.lookup_assets(text,integer)'::regprocedure);
 
 -- Integrated RLS, grants, function and default-privilege inventory.
 select is(
@@ -477,7 +490,7 @@ select is(
     ) as unexpected
   ),
   0::bigint,
-  'the authorization inventory contains no routine or security mode outside the explicit W0-W2, W4A-W4C.3, W5A, W5B.1 and W5B.2 allowlist'
+  'the authorization inventory contains no routine or security mode outside the explicit W0-W2, W4A-W4C.3, W5A, W5B.1, W5B.2 and W5B.3 allowlist'
 );
 select is(
   (
@@ -489,7 +502,7 @@ select is(
     ) as missing
   ),
   0::bigint,
-  'every explicitly allowlisted W0-W2, W4A-W4C.3, W5A, W5B.1 and W5B.2 routine remains present with its approved security mode'
+  'every explicitly allowlisted W0-W2, W4A-W4C.3, W5A, W5B.1, W5B.2 and W5B.3 routine remains present with its approved security mode'
 );
 select is(
   (
@@ -574,6 +587,17 @@ select is(
     from w2e_authorization_functions as actual
     join w2e_expected_authorization_functions as expected
       using (schema_name, proname, prosecdef)
+    where expected.source_wave = 'W5B.3'
+  ),
+  7::bigint,
+  'all W5B.3 asset helpers and public boundaries have individually approved security modes'
+);
+select is(
+  (
+    select count(*)
+    from w2e_authorization_functions as actual
+    join w2e_expected_authorization_functions as expected
+      using (schema_name, proname, prosecdef)
     where expected.source_wave = 'W4C.3'
   ),
   28::bigint,
@@ -616,12 +640,13 @@ select is(
         'can_access_w4c3_catalog', 'assert_w4c3_catalog_access',
         'execute_w4c3_simple_catalog_command', 'validate_checklist_template_items',
         'execute_checklist_template_command',
-        'assert_w5b_asset_type_access', 'execute_asset_type_command'
+        'assert_w5b_asset_type_access', 'execute_asset_type_command',
+        'assert_w5b_asset_access', 'execute_asset_command'
       )
       and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role', 'cw_worker')
   ),
   0::bigint,
-  'W4A through W5B.2 private helpers expose no execution grant to client or technical API roles'
+  'W4A through W5B.3 private helpers expose no execution grant to client or technical API roles'
 );
 select is(
   (
