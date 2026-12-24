@@ -39,6 +39,24 @@ export const assetSpecificationFieldTypeSchema = z.enum([
   'ENUM',
 ])
 
+export const assetSpecificationPatternSchema = z.enum([
+  'ASSET_IDENTIFIER',
+  'UPPER_ASSET_IDENTIFIER',
+  'DIGITS_ONLY',
+])
+
+export type AssetSpecificationPattern = z.infer<
+  typeof assetSpecificationPatternSchema
+>
+
+export const assetSpecificationPatternRegexes: Readonly<
+  Record<AssetSpecificationPattern, RegExp>
+> = {
+  ASSET_IDENTIFIER: /^[A-Za-z0-9._/-]+$/,
+  UPPER_ASSET_IDENTIFIER: /^[A-Z0-9._/-]+$/,
+  DIGITS_ONLY: /^[0-9]+$/,
+}
+
 const uuidSchema = z.string().uuid()
 const specificationKeySchema = z
   .string()
@@ -55,11 +73,7 @@ export const assetSpecificationFieldSchema = z
     nullable: z.boolean(),
     min_length: z.number().int().nonnegative().optional(),
     max_length: z.number().int().nonnegative().optional(),
-    pattern: z
-      .string()
-      .trim()
-      .regex(/^[A-Z][A-Z0-9_]{0,63}$/)
-      .optional(),
+    pattern: assetSpecificationPatternSchema.optional(),
     minimum: z.number().finite().optional(),
     maximum: z.number().finite().optional(),
     options: z.array(z.string().trim().min(1).max(160)).min(1).optional(),

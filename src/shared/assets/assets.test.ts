@@ -6,6 +6,8 @@ import {
   assetPermissionCodes,
   assetRegistrationStatusSchema,
   assetSpecificationDefinitionSchema,
+  assetSpecificationPatternRegexes,
+  assetSpecificationPatternSchema,
   assetTypeLookupSchema,
 } from './assets'
 
@@ -141,5 +143,79 @@ describe('W5A Asset contracts', () => {
         ],
       }).success,
     ).toBe(false)
+  })
+
+  it('freezes the specification pattern allowlist v1', () => {
+    expect(assetSpecificationPatternSchema.options).toEqual([
+      'ASSET_IDENTIFIER',
+      'UPPER_ASSET_IDENTIFIER',
+      'DIGITS_ONLY',
+    ])
+
+    const definitionWithPattern = (pattern: string, type = 'STRING') => ({
+      definition_schema_version: 1,
+      asset_type_id: id,
+      revision: 1,
+      fields: [
+        {
+          key: 'serial_number',
+          label: 'Número de série',
+          type,
+          required: true,
+          nullable: false,
+          pattern,
+        },
+      ],
+    })
+
+    for (const pattern of assetSpecificationPatternSchema.options) {
+      expect(
+        assetSpecificationDefinitionSchema.safeParse(
+          definitionWithPattern(pattern),
+        ).success,
+      ).toBe(true)
+    }
+
+    for (const pattern of [
+      'QUALQUER_COISA',
+      'asset_identifier',
+      '^[A-Z]+$',
+      '',
+    ]) {
+      expect(
+        assetSpecificationDefinitionSchema.safeParse(
+          definitionWithPattern(pattern),
+        ).success,
+      ).toBe(false)
+    }
+
+    expect(
+      assetSpecificationDefinitionSchema.safeParse(
+        definitionWithPattern('DIGITS_ONLY', 'INTEGER'),
+      ).success,
+    ).toBe(false)
+  })
+
+  it('freezes the semantics of each specification pattern', () => {
+    const identifier = assetSpecificationPatternRegexes.ASSET_IDENTIFIER
+    expect(identifier.test('Abc-123/45.6_x')).toBe(true)
+    expect(identifier.test('ABC 123')).toBe(false)
+    expect(identifier.test('SÉRIE-1')).toBe(false)
+    expect(identifier.test('ABC@123')).toBe(false)
+    expect(identifier.test('')).toBe(false)
+
+    const upperIdentifier =
+      assetSpecificationPatternRegexes.UPPER_ASSET_IDENTIFIER
+    expect(upperIdentifier.test('ABC-123/45.6_X')).toBe(true)
+    expect(upperIdentifier.test('Abc-123')).toBe(false)
+    expect(upperIdentifier.test('ABC 123')).toBe(false)
+    expect(upperIdentifier.test('SÉRIE-1')).toBe(false)
+    expect(upperIdentifier.test('')).toBe(false)
+
+    const digitsOnly = assetSpecificationPatternRegexes.DIGITS_ONLY
+    expect(digitsOnly.test('00123')).toBe(true)
+    expect(digitsOnly.test('12A')).toBe(false)
+    expect(digitsOnly.test('12.3')).toBe(false)
+    expect(digitsOnly.test('')).toBe(false)
   })
 })
