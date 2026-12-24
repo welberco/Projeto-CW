@@ -105,6 +105,7 @@ const expectedMigrationVersions = [
   '20260928001000',
   '20260928002000',
   '20260928003000',
+  '20260928004000',
 ]
 const expectedPublicTables = [
   'app_users',

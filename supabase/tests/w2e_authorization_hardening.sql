@@ -222,7 +222,7 @@ values
   ('W5B.1', 'private', 'validate_asset_specifications_trigger', false),
   ('W5B.1', 'private', 'validate_asset_canonical_identifier', false),
   ('W5B.1', 'private', 'protect_asset_identifier_mutation', false),
-  ('W5B.1', 'private', 'assert_asset_canonical_identifier', false),
+  ('W5B.1', 'private', 'assert_asset_canonical_identifier', true),
   ('W5B.1', 'private', 'protect_asset_code_allocator_mutation', false),
   ('W5B.1', 'private', 'can_access_w5b_asset_domain', true),
   ('W5B.2', 'private', 'assert_w5b_asset_type_access', true),
